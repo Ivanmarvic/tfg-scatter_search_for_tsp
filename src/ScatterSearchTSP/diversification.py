@@ -1,9 +1,9 @@
 from abc import ABC, abstractmethod
 from typing import List, Set
 import random
-from ScatterSearchTSP import utils
 import math
 from ScatterSearchTSP.tsp_types import Tour
+import inspect
 
 class DiversificationGenerator(ABC):
     # def __init__(self) -> None:
@@ -101,5 +101,22 @@ class IlustrativeTSPDiversification(DiversificationGenerator):
         return set(output_list)
 
 
+class DiversificationFactory:
+    DIVERSIFICATOR_REGISTRY = {
+            "RANDOM":  TSPRandomDiversification,
+            "LEHMER": TSPLehmerDiversificator,
+            "ILUSTRATIVE": IlustrativeTSPDiversification,
+            }
 
+    @classmethod
+    def create_diversificator(cls, name:str, **kwargs) -> DiversificationGenerator:
+        name = name.upper()
+        if name not in cls.DIVERSIFICATOR_REGISTRY:
+            raise ValueError(f"unknown diversificator {name} please choose from {list(cls.DIVERSIFICATOR_REGISTRY)}")
+        target_class = cls.DIVERSIFICATOR_REGISTRY[name]
 
+        #check and filter the relevant arguments for the specific constructor
+        sig = inspect.signature(target_class)
+        valid_params = sig.parameters.keys()
+        filtered_args = {k:v for k,v in kwargs.items() if k in valid_params}
+        return target_class(**filtered_args)
